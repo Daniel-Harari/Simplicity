@@ -1,29 +1,35 @@
 version: '3.8'
 
 services:
-#  web:
-#    build: src
-#    ports:
-#      - "8000:8000"
-#    volumes:
-#      - .:/app
-#    environment:
-#      - DATABASE_URL=postgresql://appuser:apppassword@db:5432/appdb
-#    depends_on:
-#      - db
-#    command: python -m src.main
-
   db:
     image: postgres:15
     restart: always
     environment:
-      POSTGRES_DB: appdb
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+  setup_db:
+    image: python:3.11-slim
+    depends_on:
+      - db
+    working_dir: /app
+    volumes:
+      - .:/app   # mount your project folder
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    command: >
+      bash -c "pip install --no-cache-dir -r requirements.txt && python src/db/setup.py"
+    restart: "no"
 
 volumes:
   postgres_data:

@@ -1,6 +1,4 @@
-import io
 import psycopg2
-from typing import Optional
 from contextlib import closing
 
 
