@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+#  web:
+#    build: src
+#    ports:
+#      - "8000:8000"
+#    volumes:
+#      - .:/app
+#    environment:
+#      - DATABASE_URL=postgresql://appuser:apppassword@db:5432/appdb
+#    depends_on:
+#      - db
+#    command: python -m src.main
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
