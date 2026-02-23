@@ -1,18 +1,39 @@
 from ingestor.download_client import create_fs_client
 from ingestor.storage_to_pg import StorageToPostgresIngestor
 from db.settings import settings
+import fire
 
-if __name__ == '__main__':
-    url = 'http://prod.publicdata.landregistry.gov.uk.s3-website-eu-west-1.amazonaws.com/pp-2023.csv'
-    client = create_fs_client()
-    client.download(url)
 
-    ingestor = StorageToPostgresIngestor(
-        storage_backend=client.storage_backend,
-        pg_dsn=settings.psycopg_dsn
-    )
+class IngestorCLI:
 
-    ingestor.ingest_csv(
-        key="pp-2023.csv",
-        table_name="price_paid_records"
-    )
+    def ingest(
+        self,
+        url: str,
+        key: str | None = None,
+        table: str = "price_paid_records",
+    ):
+        client = create_fs_client()
+
+        # Download file
+        stored_key = client.download(url, key=key)
+
+        # Ingest into Postgres
+        ingestor = StorageToPostgresIngestor(
+            storage_backend=client.storage_backend,
+            pg_dsn=settings.psycopg_dsn,
+        )
+
+        ingestor.ingest_csv(
+            key=stored_key,
+            table_name=table,
+        )
+
+        return {
+            "status": "success",
+            "stored_key": stored_key,
+            "table": table,
+        }
+
+
+if __name__ == "__main__":
+    fire.Fire(IngestorCLI)

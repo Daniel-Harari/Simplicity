@@ -2,7 +2,7 @@
 
 import enum
 from sqlalchemy import (
-    Column, Integer, String, Date, Enum, DateTime, Text, func)
+    Column, Integer, String, Date, Enum, DateTime, Text, func, Index)
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -64,6 +64,24 @@ class PricePaidRecord(Base):
     ppd_category_type = Column(Enum(PPDCategory, name="ppd_category_enum"), nullable=False)
     record_status = Column(Enum(RecordStatus, name="record_status_enum"), nullable=True)
 
+    __table_args__ = (
+        # Date index (range queries)
+        Index("idx_ppd_date", "date_of_transfer"),
+
+        # Common filter patterns
+        Index("idx_ppd_county_date", "county", "date_of_transfer"),
+        Index("idx_ppd_town_date", "town_city", "date_of_transfer"),
+        Index("idx_ppd_street_date", "street", "date_of_transfer"),
+
+        # Highly selective composite index (best for combined filters)
+        Index(
+            "idx_ppd_location_full",
+            "county",
+            "town_city",
+            "street",
+            "date_of_transfer"
+        ),
+    )
 
     class IngestionJob(Base):
         __tablename__ = "ingestion_jobs"

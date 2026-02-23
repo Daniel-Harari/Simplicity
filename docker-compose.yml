@@ -28,8 +28,28 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
     command: >
-      bash -c "pip install --no-cache-dir -r requirements.txt && python src/db/setup.py"
+      bash -c "pip install --no-cache-dir -r src/db/requirements.txt && python src/db/setup.py"
     restart: "no"
+
+  analyzer-server:
+    image: python:3.11-slim
+    depends_on:
+      - db
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    command: >
+      bash -c "pip install --no-cache-dir -r src/analyzer/requirements.txt &&
+               uvicorn analyzer.app:app --host 0.0.0.0 --port 8000 --app-dir src"
+    ports:
+      - "8000:8000"
 
 volumes:
   postgres_data:
